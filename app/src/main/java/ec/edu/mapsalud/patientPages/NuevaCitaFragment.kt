@@ -1,41 +1,42 @@
 package ec.edu.mapsalud.patientPages
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
-import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import ec.edu.mapsalud.databinding.CuadroCentroMedicoBinding
-import ec.edu.mapsalud.databinding.UserNuevaCitaBinding
-import ec.edu.mapsalud.dto.CentroMedicoDistancia
-import ec.edu.mapsalud.remote.impl.CentroMedicoRepositoryImpl
-import ec.edu.mapsalud.utils.ThemeUtils
-import kotlin.math.roundToInt
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.LatLng
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import ec.edu.mapsalud.R
+import ec.edu.mapsalud.databinding.CuadroCentroMedicoBinding
+import ec.edu.mapsalud.databinding.UserNuevaCitaBinding
+import ec.edu.mapsalud.dto.CentroMedicoDistancia
 import ec.edu.mapsalud.enum.CenterType
 import ec.edu.mapsalud.enum.Specialty
-import java.util.Locale
-import com.google.android.gms.maps.SupportMapFragment
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.LatLng
-import ec.edu.mapsalud.R
+import ec.edu.mapsalud.remote.impl.CentroMedicoRepositoryImpl
 import ec.edu.mapsalud.usercases.centrosUC.GetCentersFilteredUC
+import ec.edu.mapsalud.utils.ThemeUtils
 import ec.edu.mapsalud.viewmodel.CentroMedicoViewModel
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
 
@@ -83,7 +84,7 @@ class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
             googleMap.uiSettings.setAllGesturesEnabled(false)
 
             if (ThemeUtils.isDark(requireContext())) {
-                googleMap.setMapStyle(com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(requireContext(), ec.edu.mapsalud.R.raw.map_style_dark))
+                googleMap.setMapStyle(com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_dark))
             }
 
             val currentPos = LatLng(userLat, userLon)
@@ -130,7 +131,7 @@ class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
         val mapFragment = childFragmentManager.findFragmentById(R.id.mapPreviewContainer) as? SupportMapFragment
         mapFragment?.getMapAsync { googleMap ->
             if (ThemeUtils.isDark(requireContext())) {
-                googleMap.setMapStyle(com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(requireContext(), ec.edu.mapsalud.R.raw.map_style_dark))
+                googleMap.setMapStyle(com.google.android.gms.maps.model.MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_dark))
             }
             val currentPos = LatLng(userLat, userLon)
             googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(currentPos, 14f))
@@ -158,25 +159,45 @@ class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
 
     private fun configurarRecyclerView() {
         adapter = CentroMedicoAdapter { seleccion ->
-            if (seleccion.distanceMeters > 1000) {
-                val distanciaTexto = if (seleccion.distanceMeters >= 1000) {
-                    String.format(Locale.getDefault(), "%.1f km", seleccion.distanceMeters / 1000)
-                } else {
-                    "${seleccion.distanceMeters.roundToInt()} m"
-                }
+            val centro = seleccion.center
+
+            if (centro.nivelSaturacion > 0.7) {
+                val percentSat = (centro.nivelSaturacion * 100).toInt()
+                val esperaMin = centro.tiempoEsperaSimuladoMin.toInt()
 
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Centro Alejado")
-                    .setMessage("Este centro se encuentra a $distanciaTexto de tu ubicación. ¿Deseas continuar?")
-                    .setPositiveButton("Sí, continuar") { _, _ -> navegarAEspecialistas(seleccion) }
-                    .setNegativeButton("Cancelar", null)
+                    .setTitle("🚨 Centro Médico Saturado")
+                    .setMessage("El centro '${centro.name}' registra un elevado nivel de saturación ($percentSat%) y un tiempo estimado de espera de $esperaMin min en el modelo de simulación.\n\n¿Deseas agendar aquí de todos modos o seleccionar un centro menos congestionado?")
+                    .setPositiveButton("Agendar de todos modos") { _, _ ->
+                        verificarDistanciaYNavegar(seleccion)
+                    }
+                    .setNegativeButton("Ver Alternativas", null)
                     .show()
             } else {
-                navegarAEspecialistas(seleccion)
+                verificarDistanciaYNavegar(seleccion)
             }
         }
         binding.recyclerViewCentros.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerViewCentros.adapter = adapter
+    }
+
+    private fun verificarDistanciaYNavegar(seleccion: CentroMedicoDistancia) {
+        if (seleccion.distanceMeters > 1000) {
+            val distanciaTexto = if (seleccion.distanceMeters >= 1000) {
+                String.format(Locale.getDefault(), "%.1f km", seleccion.distanceMeters / 1000)
+            } else {
+                "${seleccion.distanceMeters.roundToInt()} m"
+            }
+
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Centro Alejado")
+                .setMessage("Este centro se encuentra a $distanciaTexto de tu ubicación. ¿Deseas continuar?")
+                .setPositiveButton("Sí, continuar") { _, _ -> navegarAEspecialistas(seleccion) }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        } else {
+            navegarAEspecialistas(seleccion)
+        }
     }
 
     private fun initObservers() {
@@ -235,7 +256,7 @@ class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
         private val differ = AsyncListDiffer(this, diffCallback)
 
         fun actualizarLista(nuevaLista: List<CentroMedicoDistancia>) {
-            lastPosition = -1 // Reseteamos animaciones para nuevos filtros
+            lastPosition = -1
             differ.submitList(nuevaLista)
         }
 
@@ -251,6 +272,24 @@ class NuevaCitaFragment : Fragment(R.layout.user_nueva_cita) {
 
                 val tipoAmigable = try { CenterType.valueOf(centro.type).nombreMostrar } catch (e: Exception) { centro.type }
                 itemBinding.txtTipoCentro.text = tipoAmigable
+
+                val percentSat = (centro.nivelSaturacion * 100).toInt()
+                val esperaMin = centro.tiempoEsperaSimuladoMin.toInt()
+
+                val saturacionTexto = when {
+                    centro.nivelSaturacion > 0.7 -> "🚨 Saturación Alta (${percentSat}%) • Espera: ~${esperaMin} min"
+                    centro.nivelSaturacion > 0.3 -> "⚠️ Saturación Media (${percentSat}%) • Espera: ~${esperaMin} min"
+                    else -> "🟢 Saturación Baja (${percentSat}%) • Espera: ~${esperaMin} min"
+                }
+
+                val saturacionColor = when {
+                    centro.nivelSaturacion > 0.7 -> Color.parseColor("#D32F2F")
+                    centro.nivelSaturacion > 0.3 -> Color.parseColor("#F57C00")
+                    else -> Color.parseColor("#388E3C")
+                }
+
+                itemBinding.txtSaturacion.text = saturacionTexto
+                itemBinding.txtSaturacion.setTextColor(saturacionColor)
 
                 val distanciaTexto = if (item.distanceMeters >= 1000) {
                     String.format(Locale.getDefault(), "A %.1f km de distancia", item.distanceMeters / 1000)

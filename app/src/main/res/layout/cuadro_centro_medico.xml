@@ -68,17 +68,30 @@
             app:layout_constraintEnd_toEndOf="parent"/>
 
         <TextView
+            android:id="@+id/txtSaturacion"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="🟢 Saturación Baja (0%) • Espera: 0 min"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="#388E3C"
+            android:layout_marginTop="4dp"
+            app:layout_constraintStart_toStartOf="@id/txtNombreCentro"
+            app:layout_constraintTop_toBottomOf="@id/txtEspecialidad"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+        <TextView
             android:id="@+id/txtDistancia"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="45m away"
             android:textSize="12sp"
             android:textColor="?attr/colorPrimary"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             app:drawableTint="?attr/colorPrimary"
             android:drawablePadding="4dp"
             app:layout_constraintStart_toStartOf="@id/txtNombreCentro"
-            app:layout_constraintTop_toBottomOf="@id/txtEspecialidad"/>
+            app:layout_constraintTop_toBottomOf="@id/txtSaturacion"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

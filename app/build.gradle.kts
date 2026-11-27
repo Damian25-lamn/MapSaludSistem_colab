@@ -76,6 +76,7 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.maps.android:android-maps-utils:3.9.0")
 
 
     //implementation(platform("com.google.firebase:firebase-bom:34.14.1"))

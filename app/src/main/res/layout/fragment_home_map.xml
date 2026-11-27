@@ -48,14 +48,73 @@
                 android:layout_marginTop="2dp"/>
 
             <TextView
+                android:id="@+id/txtSaturacionHospitalMap"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Toca aquí para ver reseñas y agendar una cita."
+                android:text="Saturación: 0% | Espera: 0 min"
+                android:textColor="#D32F2F"
+                android:textStyle="bold"
+                android:textSize="13sp"
+                android:layout_marginTop="4dp"
+                android:visibility="visible"/>
+
+            <TextView
+                android:id="@+id/txtZonaSeguraHospitalMap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Zona Segura: -"
+                android:textColor="#0277BD"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp"
+                android:visibility="visible"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Toca aquí para ver detalles y agendar cita."
                 android:textColor="#757575"
                 android:textSize="12sp"
                 android:layout_marginTop="4dp"/>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabToggleIsochrones"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:contentDescription="Ver Isócronas de Accesibilidad"
+        app:srcCompat="@drawable/outline_accessibility_24"
+        app:tint="@android:color/white"
+        app:backgroundTint="#00695C"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/searchCard" />
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabToggleZonasSeguras"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="Ver Zonas Seguras"
+        app:srcCompat="@drawable/ic_centers"
+        app:tint="@android:color/white"
+        app:backgroundTint="#0288D1"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/fabToggleIsochrones" />
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabSimularFlujo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="Simular Flujo de Personas"
+        app:srcCompat="@drawable/ic_person"
+        app:tint="@android:color/white"
+        app:backgroundTint="#FF8F00"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/fabToggleZonasSeguras" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/searchCard"
